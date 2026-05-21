@@ -8,7 +8,9 @@ snapshot[`summarize() matches snapshot 1`] = `
    | ^^^|^^  
    |    \`---- 'fature' is not a valid type
    | 
-   | Help: Valid types: feat, fix
+   | Help 1: Valid types: feat, fix
+   | 
+   | Help 2: Example: feat(api): add endpoint
 ---'
 "
 `;

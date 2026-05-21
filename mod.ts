@@ -30,6 +30,8 @@
  *     "   | Help 1: Valid types: feat, fix",
  *     "   | ",
  *     "   | Help 2: Valid scopes: api",
+ *     "   | ",
+ *     "   | Help 3: Example: feat: add schema validation",
  *     "---'",
  *     "",
  *   ].join("\n"))

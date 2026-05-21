@@ -13,6 +13,151 @@ fn find_similar(target: &str, candidates: &[String]) -> Option<String> {
         .map(|(candidate, _)| candidate.clone())
 }
 
+#[derive(Debug)]
+struct TitleParts<'a> {
+    raw_type: Option<&'a str>,
+    raw_scope: Option<&'a str>,
+    description: &'a str,
+    has_colon: bool,
+}
+
+fn parse_prefix(prefix: &str) -> (Option<&str>, Option<&str>) {
+    let prefix = prefix.trim().trim_end_matches('!').trim();
+    if prefix.is_empty() {
+        return (None, None);
+    }
+
+    if let Some(open_idx) = prefix.find('(') {
+        let raw_type = prefix[..open_idx].trim();
+        let scope_start = open_idx + 1;
+        let scope_end = prefix[scope_start..]
+            .find(')')
+            .map(|close_idx| scope_start + close_idx)
+            .unwrap_or(prefix.len());
+        let raw_scope = prefix[scope_start..scope_end].trim();
+        return (
+            (!raw_type.is_empty()).then_some(raw_type),
+            (!raw_scope.is_empty()).then_some(raw_scope),
+        );
+    }
+
+    Some(prefix)
+        .filter(|raw_type| !raw_type.is_empty())
+        .map_or((None, None), |raw_type| (Some(raw_type), None))
+}
+
+fn split_once_whitespace(input: &str) -> Option<(&str, &str)> {
+    input.char_indices().find_map(|(idx, ch)| {
+        ch.is_whitespace()
+            .then(|| (&input[..idx], input[idx + ch.len_utf8()..].trim_start()))
+    })
+}
+
+fn parse_title_parts(input: &str) -> Option<TitleParts<'_>> {
+    let header = input.lines().next().unwrap_or_default().trim();
+    if header.is_empty() {
+        return None;
+    }
+
+    if let Some(colon_idx) = header.find(':') {
+        let (raw_type, raw_scope) = parse_prefix(&header[..colon_idx]);
+        return Some(TitleParts {
+            raw_type,
+            raw_scope,
+            description: header[colon_idx + 1..].trim(),
+            has_colon: true,
+        });
+    }
+
+    let (prefix, description) = split_once_whitespace(header).unwrap_or((header, ""));
+    let (raw_type, raw_scope) = parse_prefix(prefix);
+
+    Some(TitleParts {
+        raw_type,
+        raw_scope,
+        description,
+        has_colon: false,
+    })
+}
+
+fn expected_types_from_errors(errors: &[ParseError]) -> Vec<String> {
+    errors
+        .iter()
+        .find_map(|error| match &error.kind {
+            ParseErrorKind::InvalidType { expected, .. } => Some(expected.clone()),
+            ParseErrorKind::TypeUsedAsScope {
+                available_types, ..
+            } => Some(available_types.clone()),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
+fn has_invalid_scope_error(errors: &[ParseError]) -> bool {
+    errors.iter().any(|error| {
+        matches!(
+            error.kind,
+            ParseErrorKind::InvalidScope { .. }
+                | ParseErrorKind::TypeUsedAsScope { .. }
+                | ParseErrorKind::EmptyScope
+                | ParseErrorKind::MissingClosingParen
+        )
+    })
+}
+
+fn suggest_example(input: &str, errors: &[ParseError]) -> Option<String> {
+    let header = input.lines().next().unwrap_or_default().trim();
+    let parts = parse_title_parts(header)?;
+    let allowed_types = expected_types_from_errors(errors);
+    let default_type = allowed_types
+        .first()
+        .cloned()
+        .unwrap_or_else(|| "feat".to_string());
+
+    let raw_type = parts.raw_type.unwrap_or_default();
+    let exact_type = allowed_types
+        .iter()
+        .find(|candidate| candidate.as_str() == raw_type)
+        .cloned();
+    let similar_type = find_similar(raw_type, &allowed_types);
+    let recognized_type = exact_type.or(similar_type);
+    let suggested_type = recognized_type
+        .clone()
+        .or_else(|| {
+            (!raw_type.is_empty() && allowed_types.is_empty()).then(|| raw_type.to_string())
+        })
+        .unwrap_or(default_type);
+
+    let description = if !parts.has_colon
+        && parts.raw_scope.is_none()
+        && parts.raw_type.is_some()
+        && recognized_type.is_none()
+    {
+        header
+    } else {
+        parts.description
+    }
+    .trim();
+
+    if description.is_empty() {
+        return None;
+    }
+
+    let scope = if has_invalid_scope_error(errors) {
+        None
+    } else {
+        parts.raw_scope.filter(|scope| !scope.is_empty())
+    };
+
+    let example = if let Some(scope) = scope {
+        format!("{suggested_type}({scope}): {description}")
+    } else {
+        format!("{suggested_type}: {description}")
+    };
+
+    (example != header).then_some(example)
+}
+
 fn get_error_details(kind: &ParseErrorKind) -> (String, String, Option<String>) {
     match kind {
         ParseErrorKind::InvalidType { found, expected } => {
@@ -157,12 +302,13 @@ impl ErrorReporter {
 
         // Group related errors together
         let error_groups = self.group_errors(errors);
+        let example = suggest_example(input, errors);
 
         for group in error_groups {
             let report = if group.len() == 1 {
-                self.build_report(&group[0])
+                self.build_report(&group[0], example.as_deref())
             } else {
-                self.build_combined_report(&group)
+                self.build_combined_report(&group, example.as_deref())
             };
 
             // Write to buffer
@@ -353,6 +499,7 @@ impl ErrorReporter {
     fn build_report(
         &self,
         error: &ParseError,
+        example: Option<&str>,
     ) -> Report<'static, (&'static str, std::ops::Range<usize>)> {
         let mut colors = ColorGenerator::new();
         let error_color = if self.format == OutputFormat::Ascii {
@@ -377,6 +524,10 @@ impl ErrorReporter {
             report_builder = report_builder.with_help(help);
         }
 
+        if let Some(example) = example {
+            report_builder = report_builder.with_help(format!("Example: {example}"));
+        }
+
         self.apply_report_config(report_builder).finish()
     }
 
@@ -394,6 +545,7 @@ impl ErrorReporter {
     fn build_combined_report(
         &self,
         errors: &[ParseError],
+        example: Option<&str>,
     ) -> Report<'static, (&'static str, std::ops::Range<usize>)> {
         let mut colors = ColorGenerator::new();
 
@@ -433,6 +585,10 @@ impl ErrorReporter {
             if let Some(help) = help_text {
                 report_builder = report_builder.with_help(help);
             }
+        }
+
+        if let Some(example) = example {
+            report_builder = report_builder.with_help(format!("Example: {example}"));
         }
 
         self.apply_report_config(report_builder).finish()
@@ -489,6 +645,57 @@ mod tests {
 
         assert!(report.contains("Invalid commit type"));
         assert!(report.contains("fature"));
+    }
+
+    #[test]
+    fn test_report_suggests_default_type_for_plain_title() {
+        let reporter = ErrorReporter::new(OutputFormat::Ascii, CharSetConfig::Ascii);
+        let errors = vec![
+            ParseError::new(
+                ParseErrorKind::InvalidType {
+                    found: "add".to_string(),
+                    expected: vec!["feat".to_string(), "fix".to_string()],
+                },
+                0..3,
+            ),
+            ParseError::new(ParseErrorKind::MissingColon, 3..3),
+        ];
+
+        let report = reporter.report_errors("add foo", &errors);
+
+        assert!(report.contains("Example: feat: add foo"));
+    }
+
+    #[test]
+    fn test_report_suggests_similar_type() {
+        let reporter = ErrorReporter::new(OutputFormat::Ascii, CharSetConfig::Ascii);
+        let error = ParseError::new(
+            ParseErrorKind::InvalidType {
+                found: "feature".to_string(),
+                expected: vec!["feat".to_string(), "fix".to_string()],
+            },
+            0..7,
+        );
+
+        let report = reporter.report_errors("feature: foo", &[error]);
+
+        assert!(report.contains("Example: feat: foo"));
+    }
+
+    #[test]
+    fn test_report_removes_invalid_scope_from_example() {
+        let reporter = ErrorReporter::new(OutputFormat::Ascii, CharSetConfig::Ascii);
+        let error = ParseError::new(
+            ParseErrorKind::InvalidScope {
+                found: "test".to_string(),
+                expected: vec!["api".to_string()],
+            },
+            5..9,
+        );
+
+        let report = reporter.report_errors("feat(test): foo", &[error]);
+
+        assert!(report.contains("Example: feat: foo"));
     }
 
     #[test]
