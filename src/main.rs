@@ -1,5 +1,8 @@
 use clap::Parser;
-use conventional_prs::{CharSetConfig, Config, ConventionalParser, OutputFormat};
+use conventional_prs::{
+    CharSetConfig, Config, ErrorReporter, OutputFormat, ValidationContext,
+    validate_header_with_config,
+};
 use std::io::{self, Read};
 use std::path::PathBuf;
 use std::process;
@@ -93,7 +96,9 @@ fn main() {
 
     let output_format = OutputFormat::from(cli.format);
 
-    if config.validation_bypass(&input, true).is_some() {
+    let validation = validate_header_with_config(&input, &config, ValidationContext::Commit);
+
+    if validation.is_valid() {
         if output_format == OutputFormat::Ascii {
             println!("✓ Valid conventional commit");
         } else {
@@ -102,20 +107,11 @@ fn main() {
         process::exit(0);
     }
 
-    let parser = ConventionalParser::new(config.types.clone(), config.scopes.clone());
-    let result = parser.parse(&input);
-
-    if result.is_ok() {
-        if output_format == OutputFormat::Ascii {
-            println!("✓ Valid conventional commit");
-        } else {
-            eprintln!("✓ Valid conventional commit");
-        }
-        process::exit(0);
-    } else {
-        result.print_errors(output_format, config.charset);
-        process::exit(1);
+    if let Some(errors) = validation.errors() {
+        let reporter = ErrorReporter::new(output_format, config.charset);
+        eprint!("{}", reporter.report_errors(&input, errors));
     }
+    process::exit(1);
 }
 
 #[cfg(test)]

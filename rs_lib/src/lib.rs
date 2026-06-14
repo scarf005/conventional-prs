@@ -1,4 +1,7 @@
-use conventional_prs::{Config, ConfigFormat, ConventionalParser, OutputFormat, ValidationBypass};
+use conventional_prs::{
+    Config, ConfigFormat, ConfiguredValidation, ErrorReporter, OutputFormat, ValidationBypass,
+    ValidationContext, validate_header_with_config as validate_configured_header,
+};
 use serde_json::json;
 use std::str::FromStr;
 use wasm_bindgen::prelude::*;
@@ -32,19 +35,9 @@ fn success_json(input: &str, bypass: Option<ValidationBypass>) -> serde_json::Va
     })
 }
 
-fn validate_with_config(input: &str, config: &Config, allow_special_commits: bool) -> String {
-    if let Some(bypass) = config.validation_bypass(input, allow_special_commits) {
-        return success_json(input, Some(bypass)).to_string();
-    }
-
-    let parser = ConventionalParser::new(config.types.clone(), config.scopes.clone());
-    let result = parser.parse(input);
-
-    if result.is_ok() {
-        let header = result
-            .output()
-            .expect("parse output must exist when parse result is ok");
-        json!({
+fn validate_with_config(input: &str, config: &Config, context: ValidationContext) -> String {
+    match validate_configured_header(input, config, context) {
+        ConfiguredValidation::Valid(header) => json!({
             "ok": true,
             "header": {
                 "type": header.commit_type,
@@ -53,48 +46,38 @@ fn validate_with_config(input: &str, config: &Config, allow_special_commits: boo
                 "description": header.description
             }
         })
-        .to_string()
-    } else {
-        let errors = result
-            .errors()
-            .expect("parse errors must exist when parse result is err")
-            .iter()
-            .map(|error| {
-                json!({
-                    "kind": format!("{:?}", error.kind),
-                    "span": {
-                        "start": error.span.start,
-                        "end": error.span.end
-                    }
+        .to_string(),
+        ConfiguredValidation::Bypassed(bypass) => success_json(input, Some(bypass)).to_string(),
+        ConfiguredValidation::Invalid(errors) => {
+            let errors = errors
+                .iter()
+                .map(|error| {
+                    json!({
+                        "kind": format!("{:?}", error.kind),
+                        "span": {
+                            "start": error.span.start,
+                            "end": error.span.end
+                        }
+                    })
                 })
-            })
-            .collect::<Vec<_>>();
+                .collect::<Vec<_>>();
 
-        json!({
-            "ok": false,
-            "errors": errors
-        })
-        .to_string()
+            json!({
+                "ok": false,
+                "errors": errors
+            })
+            .to_string()
+        }
     }
 }
 
-fn pretty_print_with_config(input: &str, config: &Config, allow_special_commits: bool) -> String {
-    if config
-        .validation_bypass(input, allow_special_commits)
-        .is_some()
-    {
-        return String::new();
-    }
-
-    let parser = ConventionalParser::new(config.types.clone(), config.scopes.clone());
-    let result = parser.parse(input);
-
-    if result.is_ok() {
-        String::new()
-    } else {
-        result
-            .report(OutputFormat::Ascii, config.charset)
-            .unwrap_or_default()
+fn pretty_print_with_config(input: &str, config: &Config, context: ValidationContext) -> String {
+    match validate_configured_header(input, config, context) {
+        ConfiguredValidation::Valid(_) | ConfiguredValidation::Bypassed(_) => String::new(),
+        ConfiguredValidation::Invalid(errors) => {
+            let reporter = ErrorReporter::new(OutputFormat::Ascii, config.charset);
+            reporter.report_errors(input, &errors)
+        }
     }
 }
 
@@ -125,13 +108,13 @@ fn parse_config(config_raw: &str, format_hint: Option<String>) -> Result<Config,
 #[wasm_bindgen]
 pub fn validate_header(input: &str) -> String {
     let config = Config::default();
-    validate_with_config(input, &config, true)
+    validate_with_config(input, &config, ValidationContext::Commit)
 }
 
 #[wasm_bindgen]
 pub fn validate_header_with_config(input: &str, semantic_yaml_raw: &str) -> String {
     match serde_yaml::from_str::<Config>(semantic_yaml_raw) {
-        Ok(config) => validate_with_config(input, &config, true),
+        Ok(config) => validate_with_config(input, &config, ValidationContext::Commit),
         Err(error) => json!({
             "ok": false,
             "configError": format!("{error}")
@@ -143,13 +126,13 @@ pub fn validate_header_with_config(input: &str, semantic_yaml_raw: &str) -> Stri
 #[wasm_bindgen]
 pub fn pretty_print_header(input: &str) -> String {
     let config = Config::default();
-    pretty_print_with_config(input, &config, true)
+    pretty_print_with_config(input, &config, ValidationContext::Commit)
 }
 
 #[wasm_bindgen]
 pub fn pretty_print_header_with_config(input: &str, semantic_yaml_raw: &str) -> String {
     match serde_yaml::from_str::<Config>(semantic_yaml_raw) {
-        Ok(config) => pretty_print_with_config(input, &config, true),
+        Ok(config) => pretty_print_with_config(input, &config, ValidationContext::Commit),
         Err(error) => format!("Config parse error: {error}"),
     }
 }
@@ -161,7 +144,7 @@ pub fn validate_header_with_config_auto(
     format_hint: Option<String>,
 ) -> String {
     match parse_config(config_raw, format_hint) {
-        Ok(config) => validate_with_config(input, &config, true),
+        Ok(config) => validate_with_config(input, &config, ValidationContext::Commit),
         Err(error) => json!({
             "ok": false,
             "configError": format!("{error}")
@@ -177,7 +160,7 @@ pub fn pretty_print_header_with_config_auto(
     format_hint: Option<String>,
 ) -> String {
     match parse_config(config_raw, format_hint) {
-        Ok(config) => pretty_print_with_config(input, &config, true),
+        Ok(config) => pretty_print_with_config(input, &config, ValidationContext::Commit),
         Err(error) => format!("Config parse error: {error}"),
     }
 }
@@ -189,7 +172,7 @@ pub fn validate_title_with_config_auto(
     format_hint: Option<String>,
 ) -> String {
     match parse_config(config_raw, format_hint) {
-        Ok(config) => validate_with_config(input, &config, false),
+        Ok(config) => validate_with_config(input, &config, ValidationContext::Title),
         Err(error) => json!({
             "ok": false,
             "configError": format!("{error}")
@@ -205,7 +188,7 @@ pub fn validate_commit_with_config_auto(
     format_hint: Option<String>,
 ) -> String {
     match parse_config(config_raw, format_hint) {
-        Ok(config) => validate_with_config(input, &config, true),
+        Ok(config) => validate_with_config(input, &config, ValidationContext::Commit),
         Err(error) => json!({
             "ok": false,
             "configError": format!("{error}")
@@ -221,7 +204,7 @@ pub fn pretty_print_title_with_config_auto(
     format_hint: Option<String>,
 ) -> String {
     match parse_config(config_raw, format_hint) {
-        Ok(config) => pretty_print_with_config(input, &config, false),
+        Ok(config) => pretty_print_with_config(input, &config, ValidationContext::Title),
         Err(error) => format!("Config parse error: {error}"),
     }
 }
@@ -233,7 +216,7 @@ pub fn pretty_print_commit_with_config_auto(
     format_hint: Option<String>,
 ) -> String {
     match parse_config(config_raw, format_hint) {
-        Ok(config) => pretty_print_with_config(input, &config, true),
+        Ok(config) => pretty_print_with_config(input, &config, ValidationContext::Commit),
         Err(error) => format!("Config parse error: {error}"),
     }
 }

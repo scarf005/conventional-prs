@@ -1,7 +1,11 @@
 pub mod config;
 pub mod parser;
 pub mod report;
+pub mod validation;
 
-pub use config::{CharSetConfig, Config, ConfigFormat, ValidationBypass};
+pub use config::{CharSetConfig, Config, ConfigFormat};
 pub use parser::{CommitHeader, ConventionalParser, ParseError, ParseErrorKind, ParseResult};
 pub use report::{ErrorReporter, OutputFormat};
+pub use validation::{
+    ConfiguredValidation, ValidationBypass, ValidationContext, validate_header_with_config,
+};
