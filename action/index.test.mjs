@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   buildFailureComment,
+  evaluatePullRequestValidation,
   inferConfigFormat,
   parseBooleanInput,
   readActionInput,
@@ -39,11 +40,72 @@ test("readPullRequest extracts title and number", () => {
   );
 });
 
-test("buildFailureComment includes marker and report", () => {
-  const comment = buildFailureComment("Error: invalid title");
+test("buildFailureComment includes marker, report, and target URL", () => {
+  const comment = buildFailureComment({
+    report: "Error: invalid title",
+    targetUrl: "https://example.com/details",
+  });
 
   assert.match(comment, /conventional-prs-validation/);
   assert.match(comment, /Error: invalid title/);
+  assert.match(comment, /https:\/\/example\.com\/details/);
+});
+
+const validation = (validTitles, validCommits = new Set()) => ({
+  validateTitle: async (title) => ({
+    valid: validTitles.has(title),
+    report: `title:${title}`,
+  }),
+  validateCommit: async (message) => ({
+    valid: validCommits.has(message),
+    report: `commit:${message}`,
+  }),
+});
+
+test("evaluatePullRequestValidation honors default title-or-any-commit mode", async () => {
+  const result = await evaluatePullRequestValidation({
+    title: "bad title",
+    commits: ["bad commit", "feat: good commit"],
+    config: {},
+    ...validation(new Set(), new Set(["feat: good commit"])),
+  });
+
+  assert.equal(result.valid, true);
+});
+
+test("evaluatePullRequestValidation honors commitsOnly with anyCommit false", async () => {
+  const result = await evaluatePullRequestValidation({
+    title: "feat: good title",
+    commits: ["feat: good commit", "bad commit"],
+    config: { commitsOnly: true },
+    ...validation(new Set(["feat: good title"]), new Set(["feat: good commit"])),
+  });
+
+  assert.equal(result.valid, false);
+  assert.match(result.report, /commit:bad commit/);
+});
+
+test("evaluatePullRequestValidation honors commitsOnly with anyCommit true", async () => {
+  const result = await evaluatePullRequestValidation({
+    title: "bad title",
+    commits: ["bad commit", "feat: good commit"],
+    config: { commitsOnly: true, anyCommit: true },
+    ...validation(new Set(), new Set(["feat: good commit"])),
+  });
+
+  assert.equal(result.valid, true);
+});
+
+test("evaluatePullRequestValidation honors titleAndCommits", async () => {
+  const result = await evaluatePullRequestValidation({
+    title: "bad title",
+    commits: ["feat: good commit"],
+    config: { titleAndCommits: true },
+    ...validation(new Set(), new Set(["feat: good commit"])),
+  });
+
+  assert.equal(result.valid, false);
+  assert.match(result.report, /title:bad title/);
 });
 
 test("readActionInput handles hyphenated GitHub input names", () => {

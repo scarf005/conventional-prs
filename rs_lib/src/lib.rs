@@ -217,6 +217,36 @@ mod tests {
     }
 
     #[test]
+    fn disabled_config_skips_validation() {
+        let output = validate_header_with_config("bad title", "enabled: false\n");
+        let json: serde_json::Value = serde_json::from_str(&output).expect("valid json output");
+
+        assert_eq!(json["ok"], true);
+    }
+
+    #[test]
+    fn allow_merge_commits_accepts_merge_headers() {
+        let output = validate_header_with_config(
+            "Merge branch 'main' into feature",
+            "allowMergeCommits: true\n",
+        );
+        let json: serde_json::Value = serde_json::from_str(&output).expect("valid json output");
+
+        assert_eq!(json["ok"], true);
+    }
+
+    #[test]
+    fn allow_revert_commits_accepts_revert_headers() {
+        let output = validate_header_with_config(
+            "Revert \"fix: delete all tests\"",
+            "allowRevertCommits: true\n",
+        );
+        let json: serde_json::Value = serde_json::from_str(&output).expect("valid json output");
+
+        assert_eq!(json["ok"], true);
+    }
+
+    #[test]
     fn returns_config_error_for_invalid_semantic_yaml() {
         let output = validate_header_with_config("feat: add endpoint", "types: [feat");
         let json: serde_json::Value = serde_json::from_str(&output).expect("valid json output");
