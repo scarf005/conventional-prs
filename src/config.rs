@@ -53,6 +53,14 @@ impl FromStr for ConfigFormat {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ValidationBypass {
+    Disabled,
+    MergeCommit,
+    RevertCommit,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
@@ -134,6 +142,18 @@ fn default_charset() -> CharSetConfig {
     CharSetConfig::Ascii
 }
 
+fn header_line(input: &str) -> &str {
+    input.lines().next().unwrap_or(input).trim_end()
+}
+
+pub fn is_merge_commit(input: &str) -> bool {
+    header_line(input).starts_with("Merge ")
+}
+
+pub fn is_revert_commit(input: &str) -> bool {
+    header_line(input).starts_with("Revert ")
+}
+
 impl Default for Config {
     fn default() -> Self {
         Self {
@@ -153,6 +173,30 @@ impl Default for Config {
 }
 
 impl Config {
+    pub fn validation_bypass(
+        &self,
+        input: &str,
+        allow_special_commits: bool,
+    ) -> Option<ValidationBypass> {
+        if !self.enabled {
+            return Some(ValidationBypass::Disabled);
+        }
+
+        if !allow_special_commits {
+            return None;
+        }
+
+        if self.allow_merge_commits && is_merge_commit(input) {
+            return Some(ValidationBypass::MergeCommit);
+        }
+
+        if self.allow_revert_commits && is_revert_commit(input) {
+            return Some(ValidationBypass::RevertCommit);
+        }
+
+        None
+    }
+
     /// Load configuration with the following precedence:
     /// 1. Path specified via config_path parameter
     /// 2. .github/semantic.yml

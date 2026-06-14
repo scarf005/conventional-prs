@@ -131,7 +131,7 @@ export interface ConventionalCommit {
   type: string
   scope: string | null
   subject: string
-  merge: null
+  merge: string | null
   header: string
   body: string | null
   footer: string | null
@@ -148,7 +148,7 @@ export interface ConventionalCommit {
     prefix: string
   }[]
   mentions: readonly string[]
-  revert: null
+  revert: string | null
 }
 
 type RawValidationError = {
@@ -162,6 +162,7 @@ type RawValidationError = {
 type RawValidationResult =
   | {
     ok: true
+    bypass?: "disabled" | "mergeCommit" | "revertCommit"
     header: {
       type: string
       scope: string[] | null
@@ -639,26 +640,23 @@ const prettyPrintInternal = (
 }
 
 const toConventionalCommit = (
-  header: {
-    type: string
-    scope: string[] | null
-    breaking: boolean
-    description: string
-  },
+  result: Extract<RawValidationResult, { ok: true }>,
   input: string,
 ): ConventionalCommit => {
+  const header = result.header
+  const headerText = input.split(/\r?\n/u, 1)[0]
   return {
     type: header.type,
     scope: header.scope === null ? null : header.scope.join(", "),
     subject: header.description,
-    merge: null,
-    header: input.split(/\r?\n/u, 1)[0],
+    merge: result.bypass === "mergeCommit" ? headerText : null,
+    header: headerText,
     body: null,
     footer: null,
     notes: header.breaking ? [{ title: "BREAKING CHANGE", text: "" }] : [],
     references: [],
     mentions: [],
-    revert: null,
+    revert: result.bypass === "revertCommit" ? headerText : null,
   }
 }
 
@@ -687,7 +685,7 @@ const createSchema = (
         const result = validateRaw(value, config)
         if (result.ok) {
           return {
-            value: toConventionalCommit(result.header, value),
+            value: toConventionalCommit(result, value),
           }
         }
 
@@ -746,7 +744,7 @@ export function safeParse(
   if (result.ok) {
     return {
       success: true,
-      output: toConventionalCommit(result.header, input),
+      output: toConventionalCommit(result, input),
     }
   }
 

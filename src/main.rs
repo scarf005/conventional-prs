@@ -91,9 +91,18 @@ fn main() {
         }
     };
 
-    let parser = ConventionalParser::new(config.types.clone(), config.scopes.clone());
     let output_format = OutputFormat::from(cli.format);
 
+    if config.validation_bypass(&input, true).is_some() {
+        if output_format == OutputFormat::Ascii {
+            println!("✓ Valid conventional commit");
+        } else {
+            eprintln!("✓ Valid conventional commit");
+        }
+        process::exit(0);
+    }
+
+    let parser = ConventionalParser::new(config.types.clone(), config.scopes.clone());
     let result = parser.parse(&input);
 
     if result.is_ok() {

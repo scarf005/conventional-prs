@@ -5,10 +5,13 @@ import { fileURLToPath } from "node:url";
 import {
   __wbg_set_wasm,
   __wbindgen_init_externref_table,
+  parse_config_auto,
+  pretty_print_commit_with_config_auto,
   pretty_print_header,
-  pretty_print_header_with_config_auto,
+  pretty_print_title_with_config_auto,
+  validate_commit_with_config_auto,
   validate_header,
-  validate_header_with_config_auto,
+  validate_title_with_config_auto,
 } from "../../lib/rs_lib.internal.js";
 import process from "node:process";
 
@@ -20,6 +23,17 @@ const CONFIG_PATHS = [
   ".github/semantic.jsonc",
   ".github/semantic.toml",
 ];
+const DEFAULT_TARGET_URL = "https://github.com/Ezard/semantic-prs";
+const DEFAULT_CONFIG = {
+  enabled: true,
+  titleOnly: false,
+  commitsOnly: false,
+  titleAndCommits: false,
+  anyCommit: false,
+  allowMergeCommits: false,
+  allowRevertCommits: false,
+  targetUrl: DEFAULT_TARGET_URL,
+};
 
 let wasmReady;
 
@@ -78,16 +92,19 @@ export const readPullRequest = (eventPayload) => {
   return { number, title };
 };
 
-export const buildFailureComment = (report) => {
+export const buildFailureComment = (
+  { report, targetUrl = DEFAULT_TARGET_URL },
+) => {
   return [
     COMMENT_MARKER,
-    "## PR Title Validation Failed",
+    "## Conventional PR Validation Failed",
     "",
     "```",
     report,
     "```",
     "",
-    "Your PR title must follow Conventional Commits.",
+    "Your PR title or commits must follow Conventional Commits.",
+    `Details: ${targetUrl}`,
   ].join("\n");
 };
 
@@ -166,13 +183,13 @@ const listValidationComments = async (
 };
 
 const upsertFailureComment = async (
-  { repository, pullRequestNumber, token, report },
+  { repository, pullRequestNumber, token, report, targetUrl },
 ) => {
   if (!token) {
     return;
   }
 
-  const body = buildFailureComment(report);
+  const body = buildFailureComment({ report, targetUrl });
   const comments = await listValidationComments({
     repository,
     pullRequestNumber,
@@ -248,6 +265,45 @@ const deleteValidationComments = async (
       throw new Error(
         `Failed to delete PR comment: ${response.status} ${response.statusText}`,
       );
+    }
+  }
+};
+
+const listPullRequestCommitMessages = async (
+  { repository, pullRequestNumber, token },
+) => {
+  const messages = [];
+
+  for (let page = 1;; page += 1) {
+    const url =
+      `https://api.github.com/repos/${repository}/pulls/${pullRequestNumber}/commits?per_page=100&page=${page}`;
+    const response = await githubRequest(url, {
+      token,
+      headers: {
+        Accept: "application/vnd.github+json",
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to list PR commits: ${response.status} ${response.statusText}`,
+      );
+    }
+
+    const commits = await response.json();
+    if (!Array.isArray(commits)) {
+      throw new Error("Unexpected commits payload from GitHub API");
+    }
+
+    for (const entry of commits) {
+      const message = entry?.commit?.message;
+      if (typeof message === "string" && message.length > 0) {
+        messages.push(message);
+      }
+    }
+
+    if (commits.length < 100) {
+      return messages;
     }
   }
 };
@@ -334,17 +390,40 @@ const ensureWasm = async () => {
 
 const parseValidationResult = (raw) => JSON.parse(raw);
 
-const validateTitle = async ({ title, configFile }) => {
+const parseLoadedConfig = async (configFile) => {
+  if (configFile === null) {
+    return DEFAULT_CONFIG;
+  }
+
+  await ensureWasm();
+  const parsed = parseValidationResult(
+    parse_config_auto(configFile.content, configFile.format),
+  );
+
+  if (!parsed.ok) {
+    throw new Error(parsed.configError);
+  }
+
+  return { ...DEFAULT_CONFIG, ...parsed.config };
+};
+
+const validateInput = async ({ input, configFile, commit }) => {
   await ensureWasm();
 
   const validation = configFile === null
-    ? parseValidationResult(validate_header(title))
+    ? parseValidationResult(validate_header(input))
     : parseValidationResult(
-      validate_header_with_config_auto(
-        title,
-        configFile.content,
-        configFile.format,
-      ),
+      commit
+        ? validate_commit_with_config_auto(
+          input,
+          configFile.content,
+          configFile.format,
+        )
+        : validate_title_with_config_auto(
+          input,
+          configFile.content,
+          configFile.format,
+        ),
     );
 
   if (validation.ok) {
@@ -354,10 +433,23 @@ const validateTitle = async ({ title, configFile }) => {
     };
   }
 
+  if (validation.configError) {
+    return {
+      valid: false,
+      report: validation.configError,
+    };
+  }
+
   const report = configFile === null
-    ? pretty_print_header(title)
-    : pretty_print_header_with_config_auto(
-      title,
+    ? pretty_print_header(input)
+    : commit
+    ? pretty_print_commit_with_config_auto(
+      input,
+      configFile.content,
+      configFile.format,
+    )
+    : pretty_print_title_with_config_auto(
+      input,
       configFile.content,
       configFile.format,
     );
@@ -365,6 +457,88 @@ const validateTitle = async ({ title, configFile }) => {
   return {
     valid: false,
     report,
+  };
+};
+
+const invalidReports = (results) => {
+  return results
+    .filter((result) => !result.valid)
+    .map((result) => result.report.trim())
+    .filter((report) => report.length > 0);
+};
+
+const joinReports = (reports) => reports.join("\n\n");
+
+const validateCommits = async ({ commits, anyCommit, validateCommit }) => {
+  if (commits.length === 0) {
+    return {
+      valid: false,
+      report: "No pull request commits found.",
+    };
+  }
+
+  const results = await Promise.all(
+    commits.map((commit) => validateCommit(commit)),
+  );
+  const valid = anyCommit
+    ? results.some((result) => result.valid)
+    : results.every((result) => result.valid);
+
+  return {
+    valid,
+    report: valid ? "" : joinReports(invalidReports(results)),
+  };
+};
+
+export const evaluatePullRequestValidation = async (
+  { title, commits, config, validateTitle, validateCommit },
+) => {
+  if (config.enabled === false) {
+    return { valid: true, report: "" };
+  }
+
+  if (config.titleAndCommits === true) {
+    const titleResult = await validateTitle(title);
+    const commitResult = await validateCommits({
+      commits,
+      anyCommit: config.anyCommit === true,
+      validateCommit,
+    });
+
+    return {
+      valid: titleResult.valid && commitResult.valid,
+      report: joinReports(invalidReports([titleResult, commitResult])),
+    };
+  }
+
+  if (config.commitsOnly === true) {
+    return validateCommits({
+      commits,
+      anyCommit: config.anyCommit === true,
+      validateCommit,
+    });
+  }
+
+  if (config.titleOnly === true) {
+    return validateTitle(title);
+  }
+
+  const titleResult = await validateTitle(title);
+  if (titleResult.valid) {
+    return { valid: true, report: "" };
+  }
+
+  const commitResult = await validateCommits({
+    commits,
+    anyCommit: true,
+    validateCommit,
+  });
+
+  return {
+    valid: commitResult.valid,
+    report: commitResult.valid
+      ? ""
+      : joinReports(invalidReports([titleResult, commitResult])),
   };
 };
 
@@ -412,11 +586,27 @@ export const run = async () => {
     console.log("No repository config found, using defaults");
   }
 
+  const config = await parseLoadedConfig(configFile);
+  const needsCommits = config.commitsOnly === true ||
+    config.titleAndCommits === true || config.titleOnly !== true;
+  const commits = needsCommits
+    ? await listPullRequestCommitMessages({
+      repository,
+      pullRequestNumber: pullRequest.number,
+      token,
+    })
+    : [];
+
   console.log(`Validating PR #${pullRequest.number}: ${pullRequest.title}`);
 
-  const validation = await validateTitle({
+  const validation = await evaluatePullRequestValidation({
     title: pullRequest.title,
-    configFile,
+    commits,
+    config,
+    validateTitle: (title) =>
+      validateInput({ input: title, configFile, commit: false }),
+    validateCommit: (commit) =>
+      validateInput({ input: commit, configFile, commit: true }),
   });
 
   await writeOutputs({
@@ -426,7 +616,7 @@ export const run = async () => {
   });
 
   if (validation.valid) {
-    console.log("PR title is valid");
+    console.log("PR validation passed");
     await deleteValidationComments({
       repository,
       pullRequestNumber: pullRequest.number,
@@ -443,6 +633,7 @@ export const run = async () => {
     pullRequestNumber: pullRequest.number,
     token,
     report,
+    targetUrl: config.targetUrl,
   });
   process.exitCode = 1;
 };

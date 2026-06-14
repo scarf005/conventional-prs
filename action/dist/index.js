@@ -87,25 +87,31 @@ if (!("encodeInto" in cachedTextEncoder)) {
   };
 }
 var WASM_VECTOR_LEN = 0;
-function pretty_print_header(input) {
-  let deferred2_0;
-  let deferred2_1;
+function parse_config_auto(config_raw, format_hint) {
+  let deferred3_0;
+  let deferred3_1;
   try {
     const ptr0 = passStringToWasm0(
-      input,
+      config_raw,
       wasm.__wbindgen_malloc,
       wasm.__wbindgen_realloc
     );
     const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.pretty_print_header(ptr0, len0);
-    deferred2_0 = ret[0];
-    deferred2_1 = ret[1];
+    var ptr1 = isLikeNone(format_hint) ? 0 : passStringToWasm0(
+      format_hint,
+      wasm.__wbindgen_malloc,
+      wasm.__wbindgen_realloc
+    );
+    var len1 = WASM_VECTOR_LEN;
+    const ret = wasm.parse_config_auto(ptr0, len0, ptr1, len1);
+    deferred3_0 = ret[0];
+    deferred3_1 = ret[1];
     return getStringFromWasm0(ret[0], ret[1]);
   } finally {
-    wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+    wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
   }
 }
-function pretty_print_header_with_config_auto(input, config_raw, format_hint) {
+function pretty_print_commit_with_config_auto(input, config_raw, format_hint) {
   let deferred4_0;
   let deferred4_1;
   try {
@@ -127,7 +133,99 @@ function pretty_print_header_with_config_auto(input, config_raw, format_hint) {
       wasm.__wbindgen_realloc
     );
     var len2 = WASM_VECTOR_LEN;
-    const ret = wasm.pretty_print_header_with_config_auto(
+    const ret = wasm.pretty_print_commit_with_config_auto(
+      ptr0,
+      len0,
+      ptr1,
+      len1,
+      ptr2,
+      len2
+    );
+    deferred4_0 = ret[0];
+    deferred4_1 = ret[1];
+    return getStringFromWasm0(ret[0], ret[1]);
+  } finally {
+    wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+  }
+}
+function pretty_print_header(input) {
+  let deferred2_0;
+  let deferred2_1;
+  try {
+    const ptr0 = passStringToWasm0(
+      input,
+      wasm.__wbindgen_malloc,
+      wasm.__wbindgen_realloc
+    );
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.pretty_print_header(ptr0, len0);
+    deferred2_0 = ret[0];
+    deferred2_1 = ret[1];
+    return getStringFromWasm0(ret[0], ret[1]);
+  } finally {
+    wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+  }
+}
+function pretty_print_title_with_config_auto(input, config_raw, format_hint) {
+  let deferred4_0;
+  let deferred4_1;
+  try {
+    const ptr0 = passStringToWasm0(
+      input,
+      wasm.__wbindgen_malloc,
+      wasm.__wbindgen_realloc
+    );
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(
+      config_raw,
+      wasm.__wbindgen_malloc,
+      wasm.__wbindgen_realloc
+    );
+    const len1 = WASM_VECTOR_LEN;
+    var ptr2 = isLikeNone(format_hint) ? 0 : passStringToWasm0(
+      format_hint,
+      wasm.__wbindgen_malloc,
+      wasm.__wbindgen_realloc
+    );
+    var len2 = WASM_VECTOR_LEN;
+    const ret = wasm.pretty_print_title_with_config_auto(
+      ptr0,
+      len0,
+      ptr1,
+      len1,
+      ptr2,
+      len2
+    );
+    deferred4_0 = ret[0];
+    deferred4_1 = ret[1];
+    return getStringFromWasm0(ret[0], ret[1]);
+  } finally {
+    wasm.__wbindgen_free(deferred4_0, deferred4_1, 1);
+  }
+}
+function validate_commit_with_config_auto(input, config_raw, format_hint) {
+  let deferred4_0;
+  let deferred4_1;
+  try {
+    const ptr0 = passStringToWasm0(
+      input,
+      wasm.__wbindgen_malloc,
+      wasm.__wbindgen_realloc
+    );
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(
+      config_raw,
+      wasm.__wbindgen_malloc,
+      wasm.__wbindgen_realloc
+    );
+    const len1 = WASM_VECTOR_LEN;
+    var ptr2 = isLikeNone(format_hint) ? 0 : passStringToWasm0(
+      format_hint,
+      wasm.__wbindgen_malloc,
+      wasm.__wbindgen_realloc
+    );
+    var len2 = WASM_VECTOR_LEN;
+    const ret = wasm.validate_commit_with_config_auto(
       ptr0,
       len0,
       ptr1,
@@ -160,7 +258,7 @@ function validate_header(input) {
     wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
   }
 }
-function validate_header_with_config_auto(input, config_raw, format_hint) {
+function validate_title_with_config_auto(input, config_raw, format_hint) {
   let deferred4_0;
   let deferred4_1;
   try {
@@ -182,7 +280,7 @@ function validate_header_with_config_auto(input, config_raw, format_hint) {
       wasm.__wbindgen_realloc
     );
     var len2 = WASM_VECTOR_LEN;
-    const ret = wasm.validate_header_with_config_auto(
+    const ret = wasm.validate_title_with_config_auto(
       ptr0,
       len0,
       ptr1,
@@ -217,6 +315,17 @@ var CONFIG_PATHS = [
   ".github/semantic.jsonc",
   ".github/semantic.toml"
 ];
+var DEFAULT_TARGET_URL = "https://github.com/Ezard/semantic-prs";
+var DEFAULT_CONFIG = {
+  enabled: true,
+  titleOnly: false,
+  commitsOnly: false,
+  titleAndCommits: false,
+  anyCommit: false,
+  allowMergeCommits: false,
+  allowRevertCommits: false,
+  targetUrl: DEFAULT_TARGET_URL
+};
 var wasmReady;
 var readActionInput = (name, env = process.env) => {
   const normalized = name.replace(/ /gu, "_").toUpperCase();
@@ -264,16 +373,17 @@ var readPullRequest = (eventPayload) => {
   }
   return { number, title };
 };
-var buildFailureComment = (report) => {
+var buildFailureComment = ({ report, targetUrl = DEFAULT_TARGET_URL }) => {
   return [
     COMMENT_MARKER,
-    "## PR Title Validation Failed",
+    "## Conventional PR Validation Failed",
     "",
     "```",
     report,
     "```",
     "",
-    "Your PR title must follow Conventional Commits."
+    "Your PR title or commits must follow Conventional Commits.",
+    `Details: ${targetUrl}`
   ].join("\n");
 };
 var encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
@@ -338,11 +448,11 @@ var listValidationComments = async ({ repository, pullRequestNumber, token }) =>
     (comment) => typeof comment?.body === "string" && comment.body.includes(COMMENT_MARKER)
   );
 };
-var upsertFailureComment = async ({ repository, pullRequestNumber, token, report }) => {
+var upsertFailureComment = async ({ repository, pullRequestNumber, token, report, targetUrl }) => {
   if (!token) {
     return;
   }
-  const body = buildFailureComment(report);
+  const body = buildFailureComment({ report, targetUrl });
   const comments = await listValidationComments({
     repository,
     pullRequestNumber,
@@ -405,6 +515,36 @@ var deleteValidationComments = async ({ repository, pullRequestNumber, token }) 
       throw new Error(
         `Failed to delete PR comment: ${response.status} ${response.statusText}`
       );
+    }
+  }
+};
+var listPullRequestCommitMessages = async ({ repository, pullRequestNumber, token }) => {
+  const messages = [];
+  for (let page = 1; ; page += 1) {
+    const url = `https://api.github.com/repos/${repository}/pulls/${pullRequestNumber}/commits?per_page=100&page=${page}`;
+    const response = await githubRequest(url, {
+      token,
+      headers: {
+        Accept: "application/vnd.github+json"
+      }
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Failed to list PR commits: ${response.status} ${response.statusText}`
+      );
+    }
+    const commits = await response.json();
+    if (!Array.isArray(commits)) {
+      throw new Error("Unexpected commits payload from GitHub API");
+    }
+    for (const entry of commits) {
+      const message = entry?.commit?.message;
+      if (typeof message === "string" && message.length > 0) {
+        messages.push(message);
+      }
+    }
+    if (commits.length < 100) {
+      return messages;
     }
   }
 };
@@ -476,11 +616,28 @@ var ensureWasm = async () => {
   await wasmReady;
 };
 var parseValidationResult = (raw) => JSON.parse(raw);
-var validateTitle = async ({ title, configFile }) => {
+var parseLoadedConfig = async (configFile) => {
+  if (configFile === null) {
+    return DEFAULT_CONFIG;
+  }
   await ensureWasm();
-  const validation = configFile === null ? parseValidationResult(validate_header(title)) : parseValidationResult(
-    validate_header_with_config_auto(
-      title,
+  const parsed = parseValidationResult(
+    parse_config_auto(configFile.content, configFile.format)
+  );
+  if (!parsed.ok) {
+    throw new Error(parsed.configError);
+  }
+  return { ...DEFAULT_CONFIG, ...parsed.config };
+};
+var validateInput = async ({ input, configFile, commit }) => {
+  await ensureWasm();
+  const validation = configFile === null ? parseValidationResult(validate_header(input)) : parseValidationResult(
+    commit ? validate_commit_with_config_auto(
+      input,
+      configFile.content,
+      configFile.format
+    ) : validate_title_with_config_auto(
+      input,
       configFile.content,
       configFile.format
     )
@@ -491,14 +648,84 @@ var validateTitle = async ({ title, configFile }) => {
       report: ""
     };
   }
-  const report = configFile === null ? pretty_print_header(title) : pretty_print_header_with_config_auto(
-    title,
+  if (validation.configError) {
+    return {
+      valid: false,
+      report: validation.configError
+    };
+  }
+  const report = configFile === null ? pretty_print_header(input) : commit ? pretty_print_commit_with_config_auto(
+    input,
+    configFile.content,
+    configFile.format
+  ) : pretty_print_title_with_config_auto(
+    input,
     configFile.content,
     configFile.format
   );
   return {
     valid: false,
     report
+  };
+};
+var invalidReports = (results) => {
+  return results.filter((result) => !result.valid).map((result) => result.report.trim()).filter((report) => report.length > 0);
+};
+var joinReports = (reports) => reports.join("\n\n");
+var validateCommits = async ({ commits, anyCommit, validateCommit }) => {
+  if (commits.length === 0) {
+    return {
+      valid: false,
+      report: "No pull request commits found."
+    };
+  }
+  const results = await Promise.all(
+    commits.map((commit) => validateCommit(commit))
+  );
+  const valid = anyCommit ? results.some((result) => result.valid) : results.every((result) => result.valid);
+  return {
+    valid,
+    report: valid ? "" : joinReports(invalidReports(results))
+  };
+};
+var evaluatePullRequestValidation = async ({ title, commits, config, validateTitle, validateCommit }) => {
+  if (config.enabled === false) {
+    return { valid: true, report: "" };
+  }
+  if (config.titleAndCommits === true) {
+    const titleResult2 = await validateTitle(title);
+    const commitResult2 = await validateCommits({
+      commits,
+      anyCommit: config.anyCommit === true,
+      validateCommit
+    });
+    return {
+      valid: titleResult2.valid && commitResult2.valid,
+      report: joinReports(invalidReports([titleResult2, commitResult2]))
+    };
+  }
+  if (config.commitsOnly === true) {
+    return validateCommits({
+      commits,
+      anyCommit: config.anyCommit === true,
+      validateCommit
+    });
+  }
+  if (config.titleOnly === true) {
+    return validateTitle(title);
+  }
+  const titleResult = await validateTitle(title);
+  if (titleResult.valid) {
+    return { valid: true, report: "" };
+  }
+  const commitResult = await validateCommits({
+    commits,
+    anyCommit: true,
+    validateCommit
+  });
+  return {
+    valid: commitResult.valid,
+    report: commitResult.valid ? "" : joinReports(invalidReports([titleResult, commitResult]))
   };
 };
 var run = async () => {
@@ -535,10 +762,20 @@ var run = async () => {
   } else {
     console.log("No repository config found, using defaults");
   }
+  const config = await parseLoadedConfig(configFile);
+  const needsCommits = config.commitsOnly === true || config.titleAndCommits === true || config.titleOnly !== true;
+  const commits = needsCommits ? await listPullRequestCommitMessages({
+    repository,
+    pullRequestNumber: pullRequest.number,
+    token
+  }) : [];
   console.log(`Validating PR #${pullRequest.number}: ${pullRequest.title}`);
-  const validation = await validateTitle({
+  const validation = await evaluatePullRequestValidation({
     title: pullRequest.title,
-    configFile
+    commits,
+    config,
+    validateTitle: (title) => validateInput({ input: title, configFile, commit: false }),
+    validateCommit: (commit) => validateInput({ input: commit, configFile, commit: true })
   });
   await writeOutputs({
     valid: validation.valid,
@@ -546,7 +783,7 @@ var run = async () => {
     report: validation.report
   });
   if (validation.valid) {
-    console.log("PR title is valid");
+    console.log("PR validation passed");
     await deleteValidationComments({
       repository,
       pullRequestNumber: pullRequest.number,
@@ -561,7 +798,8 @@ var run = async () => {
     repository,
     pullRequestNumber: pullRequest.number,
     token,
-    report
+    report,
+    targetUrl: config.targetUrl
   });
   process.exitCode = 1;
 };
@@ -576,6 +814,7 @@ if (isMainModule) {
 }
 export {
   buildFailureComment,
+  evaluatePullRequestValidation,
   inferConfigFormat,
   parseBooleanInput,
   readActionInput,
