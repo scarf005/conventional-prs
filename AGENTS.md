@@ -16,6 +16,7 @@
 - **MUST NOT** reinvent wheel: Use existing crates from crates.io instead of implementing common algorithms (e.g., use `strsim` for string similarity, not manual Levenshtein)
 - **MUST** keep user-facing docs and task descriptions extremely terse; keep only essential usage info
 - **MUST** use TypeScript bindings via `import * as pr from "..."` and always call them through the `pr` namespace
+- **MUST** sync release versions across `Cargo.toml`, `rs_lib/Cargo.toml`, `Cargo.lock`, and `deno.json`; verify with `cargo install --path . --root <tmp> --force` and `conventional-prs --version`
 - **MUST USE** named format parameters in macros like `format!`, `println!`, etc.
   - ✅ GOOD: `format!("Hello {name}")` when `name` is in scope
   - ❌ BAD: `format!("Hello {name}", name = name)` (redundant)
