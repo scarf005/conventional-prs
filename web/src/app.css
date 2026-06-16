@@ -7,8 +7,21 @@
   padding: 16px;
 }
 
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.1rem, 5vw, 1.75rem);
+  line-height: 1.1;
+}
+
 .github-link {
-  justify-self: end;
+  flex: 0 0 auto;
   width: 32px;
   height: 32px;
   color: #111;
@@ -44,17 +57,16 @@ textarea {
 
 .result-panel {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: minmax(44px, auto) minmax(52px, auto) 1fr;
   gap: 12px;
   align-items: start;
 }
 
 .status {
-  width: 16px;
-  height: 16px;
-  margin-top: 12px;
+  box-sizing: border-box;
+  width: 44px;
+  min-height: 44px;
   border: 1px solid #111;
-  border-radius: 50%;
 }
 
 .valid {
@@ -66,6 +78,8 @@ textarea {
 }
 
 button {
+  min-width: 52px;
+  min-height: 44px;
   border: 1px solid #111;
   padding: 8px 12px;
   background: #fff;
@@ -82,9 +96,19 @@ button:focus-visible,
 }
 
 pre {
+  grid-column: 1 / -1;
   min-height: 240px;
   overflow: auto;
   white-space: pre-wrap;
+}
+
+.report-error,
+.report-mark {
+  color: #a61717;
+}
+
+.report-help {
+  color: #126b2f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -110,7 +134,17 @@ pre {
     background: #8ee6a7;
   }
 
+  .invalid,
+  .report-error,
+  .report-mark {
+    color: #ff9a9a;
+  }
+
   .invalid {
     background: #ff9a9a;
+  }
+
+  .report-help {
+    color: #8ee6a7;
   }
 }

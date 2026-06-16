@@ -23,7 +23,7 @@
     "@deno/vite-plugin": "npm:@deno/vite-plugin@^1.0.5",
     "@preact/preset-vite": "npm:@preact/preset-vite@^2.10.2",
     "@preact/signals": "npm:@preact/signals@^2.5.1",
-    "@jsr/scarf__conventional-prs": "npm:@jsr/scarf__conventional-prs@0.5.3",
+    "@std/yaml": "jsr:@std/yaml@^1.0.12",
     "preact": "npm:preact@^10.28.0",
     "vite": "npm:vite@^7.2.7",
     "vite-plugin-wasm": "npm:vite-plugin-wasm@^3.5.0"

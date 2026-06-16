@@ -3,8 +3,8 @@
   "specifiers": {
     "jsr:@std/assert@*": "1.0.19",
     "jsr:@std/internal@^1.0.12": "1.0.14",
+    "jsr:@std/yaml@^1.0.12": "1.1.1",
     "npm:@deno/vite-plugin@^1.0.5": "1.0.6_vite@7.3.3",
-    "npm:@jsr/scarf__conventional-prs@0.5.3": "0.5.3",
     "npm:@preact/preset-vite@^2.10.2": "2.10.5_@babel+core@7.29.0_vite@7.3.3_preact@10.29.2",
     "npm:@preact/signals@^2.5.1": "2.9.0_preact@10.29.2",
     "npm:preact@^10.28.0": "10.29.2",
@@ -21,6 +21,9 @@
     },
     "@std/internal@1.0.14": {
       "integrity": "291516b3d4c35024d6ffbc0a9df5bf4c64116e05b50012cf846710152d2ffdf7"
+    },
+    "@std/yaml@1.1.1": {
+      "integrity": "a57665ecf3d17b926380593a56625d8a10cc7281802f1e993b5ebc94a48e71f8"
     }
   },
   "npm": {
@@ -340,17 +343,6 @@
         "@jridgewell/resolve-uri",
         "@jridgewell/sourcemap-codec"
       ]
-    },
-    "@jsr/scarf__conventional-prs@0.5.3": {
-      "integrity": "sha512-9WpojyuP6bY4DagUk91Ru6xrJZ31vPSvAsiU0VRDSMQqdJ6QhuI9TyjvJF1s406tDWNblmC5oKauSJrNBLSxJw==",
-      "dependencies": [
-        "@jsr/std__yaml"
-      ],
-      "tarball": "https://npm.jsr.io/~/11/@jsr/scarf__conventional-prs/0.5.3.tgz"
-    },
-    "@jsr/std__yaml@1.1.1": {
-      "integrity": "sha512-OLgQ32rFaP5rFMOKorRnlvPgaxyUbd+ORpITxVUY2iy2ROVBtHHIJ4J7vRb7U1pMLorlGJVqCpga3DowyGV+cg==",
-      "tarball": "https://npm.jsr.io/~/11/@jsr/std__yaml/1.1.1.tgz"
     },
     "@preact/preset-vite@2.10.5_@babel+core@7.29.0_vite@7.3.3_preact@10.29.2": {
       "integrity": "sha512-p0vJpxiVO7KWWazWny3LUZ+saXyZKWv6Ju0bYMWNJRp2YveufRPgSUB1C4MTqGJfz07EehMgfN+AJNwQy+w6Iw==",
@@ -867,8 +859,8 @@
   },
   "workspace": {
     "dependencies": [
+      "jsr:@std/yaml@^1.0.12",
       "npm:@deno/vite-plugin@^1.0.5",
-      "npm:@jsr/scarf__conventional-prs@0.5.3",
       "npm:@preact/preset-vite@^2.10.2",
       "npm:@preact/signals@^2.5.1",
       "npm:preact@^10.28.0",
