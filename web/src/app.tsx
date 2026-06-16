@@ -1,16 +1,17 @@
 import "./app.css"
+import { type Signal } from "@preact/signals"
 import { playground } from "./playground.ts"
 
 const updateInput = (event: InputEvent) => {
   playground.input.value = (event.currentTarget as HTMLTextAreaElement).value
 }
 
-const updateConfig = (event: InputEvent) => {
-  playground.config.value = (event.currentTarget as HTMLTextAreaElement).value
-}
-
 const updateOptions = (event: InputEvent) => {
   playground.options.value = (event.currentTarget as HTMLTextAreaElement).value
+}
+
+const setChecked = (target: Signal<boolean>) => (event: InputEvent) => {
+  target.value = (event.currentTarget as HTMLInputElement).checked
 }
 
 const githubUrl = "https://github.com/scarf005/conventional-prs"
@@ -36,14 +37,64 @@ export function App() {
         spellcheck={false}
       />
 
-      <textarea
-        aria-label="semantic.yml"
-        placeholder="semantic.yml"
-        rows={4}
-        value={playground.config.value}
-        onInput={updateConfig}
-        spellcheck={false}
-      />
+      <fieldset class="config-panel" aria-label="Config">
+        <label>
+          <input
+            type="checkbox"
+            checked={playground.config.enabled.value}
+            onInput={setChecked(playground.config.enabled)}
+          />
+          enabled
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={playground.config.titleOnly.value}
+            onInput={setChecked(playground.config.titleOnly)}
+          />
+          titleOnly
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={playground.config.commitsOnly.value}
+            onInput={setChecked(playground.config.commitsOnly)}
+          />
+          commitsOnly
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={playground.config.titleAndCommits.value}
+            onInput={setChecked(playground.config.titleAndCommits)}
+          />
+          titleAndCommits
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={playground.config.anyCommit.value}
+            onInput={setChecked(playground.config.anyCommit)}
+          />
+          anyCommit
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={playground.config.allowMergeCommits.value}
+            onInput={setChecked(playground.config.allowMergeCommits)}
+          />
+          allowMergeCommits
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={playground.config.allowRevertCommits.value}
+            onInput={setChecked(playground.config.allowRevertCommits)}
+          />
+          allowRevertCommits
+        </label>
+      </fieldset>
 
       <textarea
         aria-label="Options"
@@ -63,6 +114,15 @@ export function App() {
         <button type="button" onClick={playground.reset} aria-label="Reset">
           ↺
         </button>
+        {playground.suggestion.value.length > 0 && (
+          <button
+            type="button"
+            class="suggest-button"
+            onClick={playground.applySuggestion}
+          >
+            {playground.suggestion}
+          </button>
+        )}
         <pre
           dangerouslySetInnerHTML={{ __html: playground.reportHtml.value }}
         />

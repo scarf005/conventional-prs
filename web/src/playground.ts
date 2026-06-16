@@ -1,16 +1,25 @@
-import { batch, computed, signal } from "@preact/signals"
+import { batch, computed, type Signal, signal } from "@preact/signals"
 import * as pr from "../../mod.ts"
 
 export const DEFAULT_INPUT = "feat(web): add playground"
-export const DEFAULT_CONFIG = [
-  'types: ["feat", "fix", "docs", "test", "chore"]',
-  'scopes: ["web", "api", "cli"]',
-].join("\n")
 export const DEFAULT_OPTIONS = JSON.stringify(
   { verbose: true, color: true },
   null,
   2,
 )
+
+const defaultTypes = ["feat", "fix", "docs", "test", "chore"]
+const defaultScopes = ["web", "api", "cli"]
+
+export type ConfigState = {
+  readonly enabled: Signal<boolean>
+  readonly titleOnly: Signal<boolean>
+  readonly commitsOnly: Signal<boolean>
+  readonly titleAndCommits: Signal<boolean>
+  readonly anyCommit: Signal<boolean>
+  readonly allowMergeCommits: Signal<boolean>
+  readonly allowRevertCommits: Signal<boolean>
+}
 
 type SchemaResult =
   | { ok: true; schema: pr.ConfiguredSchema }
@@ -29,6 +38,50 @@ const errorMessage = (error: unknown): string => {
     return error.message
   }
   return String(error)
+}
+
+const yamlBoolean = (name: string, value: boolean): string => {
+  return `${name}: ${value ? "true" : "false"}`
+}
+
+const yamlStringArray = (name: string, values: readonly string[]): string => {
+  return `${name}: [${values.map((value) => JSON.stringify(value)).join(", ")}]`
+}
+
+const configToYaml = (config: ConfigState): string => {
+  return [
+    yamlBoolean("enabled", config.enabled.value),
+    yamlBoolean("titleOnly", config.titleOnly.value),
+    yamlBoolean("commitsOnly", config.commitsOnly.value),
+    yamlBoolean("titleAndCommits", config.titleAndCommits.value),
+    yamlBoolean("anyCommit", config.anyCommit.value),
+    yamlStringArray("types", defaultTypes),
+    yamlStringArray("scopes", defaultScopes),
+    yamlBoolean("allowMergeCommits", config.allowMergeCommits.value),
+    yamlBoolean("allowRevertCommits", config.allowRevertCommits.value),
+  ].join("\n")
+}
+
+const createConfigState = (): ConfigState => {
+  return {
+    enabled: signal(true),
+    titleOnly: signal(false),
+    commitsOnly: signal(false),
+    titleAndCommits: signal(false),
+    anyCommit: signal(false),
+    allowMergeCommits: signal(false),
+    allowRevertCommits: signal(false),
+  }
+}
+
+const resetConfig = (config: ConfigState) => {
+  config.enabled.value = true
+  config.titleOnly.value = false
+  config.commitsOnly.value = false
+  config.titleAndCommits.value = false
+  config.anyCommit.value = false
+  config.allowMergeCommits.value = false
+  config.allowRevertCommits.value = false
 }
 
 const createSchema = (configText: string): SchemaResult => {
@@ -117,11 +170,17 @@ const reportHtml = (report: string, color: boolean): string => {
   return report.split("\n").map(colorizeReportLine).join("\n")
 }
 
+const extractSuggestion = (report: string): string => {
+  const match = /Example: ([^\n]+)/.exec(report)
+  return match?.[1].trim() ?? ""
+}
+
 export const createPlaygroundState = () => {
   const input = signal(DEFAULT_INPUT)
-  const config = signal(DEFAULT_CONFIG)
+  const config = createConfigState()
   const options = signal(DEFAULT_OPTIONS)
-  const schema = computed(() => createSchema(config.value))
+  const configText = computed(() => configToYaml(config))
+  const schema = computed(() => createSchema(configText.value))
   const parsedOptions = computed(() => parseOptions(options.value))
   const result = computed(() => {
     const currentSchema = schema.value
@@ -157,11 +216,18 @@ export const createPlaygroundState = () => {
     return currentOptions.ok ? currentOptions.options.color : true
   })
   const html = computed(() => reportHtml(report.value, color.value))
+  const suggestion = computed(() => extractSuggestion(report.value))
+
+  const applySuggestion = () => {
+    if (suggestion.value.length > 0) {
+      input.value = suggestion.value
+    }
+  }
 
   const reset = () => {
     batch(() => {
       input.value = DEFAULT_INPUT
-      config.value = DEFAULT_CONFIG
+      resetConfig(config)
       options.value = DEFAULT_OPTIONS
     })
   }
@@ -169,6 +235,7 @@ export const createPlaygroundState = () => {
   return {
     input,
     config,
+    configText,
     options,
     schema,
     parsedOptions,
@@ -176,6 +243,8 @@ export const createPlaygroundState = () => {
     valid,
     report,
     reportHtml: html,
+    suggestion,
+    applySuggestion,
     reset,
   }
 }

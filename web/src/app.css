@@ -35,7 +35,8 @@ h1 {
 }
 
 textarea,
-pre {
+pre,
+.config-panel {
   box-sizing: border-box;
   width: 100%;
   margin: 0;
@@ -55,9 +56,27 @@ textarea {
   resize: vertical;
 }
 
+.config-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 12px;
+}
+
+.config-panel label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.config-panel input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
 .result-panel {
   display: grid;
-  grid-template-columns: minmax(44px, auto) minmax(52px, auto) 1fr;
+  grid-template-columns: minmax(44px, auto) minmax(52px, auto) minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
@@ -88,6 +107,13 @@ button {
   cursor: pointer;
 }
 
+.suggest-button {
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 button:hover,
 button:focus-visible,
 .github-link:hover,
@@ -111,6 +137,16 @@ pre {
   color: #126b2f;
 }
 
+@media (max-width: 520px) {
+  .result-panel {
+    grid-template-columns: 44px minmax(52px, auto) minmax(0, 1fr);
+  }
+
+  .suggest-button {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   body {
     background: #111;
@@ -124,6 +160,7 @@ pre {
   textarea,
   pre,
   button,
+  .config-panel,
   .status {
     border-color: #f5f5f5;
     background-color: #111;
