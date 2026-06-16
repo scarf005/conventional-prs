@@ -1,0 +1,116 @@
+.playground {
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  width: min(920px, 100%);
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.github-link {
+  justify-self: end;
+  width: 32px;
+  height: 32px;
+  color: #111;
+}
+
+.github-link svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+textarea,
+pre {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border: 1px solid #111;
+  padding: 12px;
+  background: #fff;
+  color: #111;
+  font:
+    0.95rem/1.5 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    "Liberation Mono",
+    monospace;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.result-panel {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.status {
+  width: 16px;
+  height: 16px;
+  margin-top: 12px;
+  border: 1px solid #111;
+  border-radius: 50%;
+}
+
+.valid {
+  background: #126b2f;
+}
+
+.invalid {
+  background: #a61717;
+}
+
+button {
+  border: 1px solid #111;
+  padding: 8px 12px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible,
+.github-link:hover,
+.github-link:focus-visible {
+  opacity: 0.7;
+}
+
+pre {
+  min-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #111;
+    color: #f5f5f5;
+  }
+
+  .github-link {
+    color: #f5f5f5;
+  }
+
+  textarea,
+  pre,
+  button,
+  .status {
+    border-color: #f5f5f5;
+    background-color: #111;
+    color: #f5f5f5;
+  }
+
+  .valid {
+    background: #8ee6a7;
+  }
+
+  .invalid {
+    background: #ff9a9a;
+  }
+}

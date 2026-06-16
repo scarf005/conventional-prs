@@ -1,0 +1,31 @@
+{
+  "fmt": {
+    "semiColons": false
+  },
+  "tasks": {
+    "dev": "deno run -A --node-modules-dir npm:vite --host 0.0.0.0",
+    "test": "deno test -A",
+    "build": "deno run -A --node-modules-dir npm:vite build",
+    "preview": "deno run -A --node-modules-dir npm:vite preview --host 0.0.0.0",
+    "serve": "deno run --allow-net --allow-read jsr:@std/http@1/file-server dist/"
+  },
+  "compilerOptions": {
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable",
+      "deno.ns"
+    ],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  },
+  "imports": {
+    "@deno/vite-plugin": "npm:@deno/vite-plugin@^1.0.5",
+    "@preact/preset-vite": "npm:@preact/preset-vite@^2.10.2",
+    "@preact/signals": "npm:@preact/signals@^2.5.1",
+    "@jsr/scarf__conventional-prs": "npm:@jsr/scarf__conventional-prs@0.5.3",
+    "preact": "npm:preact@^10.28.0",
+    "vite": "npm:vite@^7.2.7",
+    "vite-plugin-wasm": "npm:vite-plugin-wasm@^3.5.0"
+  }
+}
