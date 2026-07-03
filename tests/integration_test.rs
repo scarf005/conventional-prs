@@ -1,4 +1,7 @@
-use conventional_prs::{CharSetConfig, Config, ConventionalParser, ErrorReporter, OutputFormat};
+use conventional_prs::{
+    CharSetConfig, Config, ConfiguredValidation, ConventionalParser, ErrorReporter, OutputFormat,
+    ValidationBypass, ValidationContext, validate_header_with_config,
+};
 use std::path::PathBuf;
 
 #[test]
@@ -117,6 +120,20 @@ fn test_disabled_config() {
     // When disabled, we would skip validation in main.rs
     // Here we just verify the config field works
     assert!(!config.enabled);
+}
+
+#[test]
+fn test_default_config_bypasses_merge_commit_messages() {
+    let config = Config::default();
+
+    assert_eq!(
+        validate_header_with_config(
+            "Merge branch 'main' into feat/hook-on-control-npc",
+            &config,
+            ValidationContext::Commit,
+        ),
+        ConfiguredValidation::Bypassed(ValidationBypass::MergeCommit)
+    );
 }
 
 #[test]
