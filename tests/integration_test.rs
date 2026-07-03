@@ -137,6 +137,23 @@ fn test_default_config_bypasses_merge_commit_messages() {
 }
 
 #[test]
+fn test_merge_commit_messages_can_be_opted_out() {
+    let config = Config {
+        allow_merge_commits: false,
+        ..Default::default()
+    };
+
+    assert!(matches!(
+        validate_header_with_config(
+            "Merge branch 'main' into feat/hook-on-control-npc",
+            &config,
+            ValidationContext::Commit,
+        ),
+        ConfiguredValidation::Invalid(_)
+    ));
+}
+
+#[test]
 fn test_reporter_formats() {
     let config = Config::default();
     let parser = ConventionalParser::new(config.types, config.scopes);

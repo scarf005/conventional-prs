@@ -77,7 +77,7 @@ pub struct Config {
     #[serde(default)]
     pub scopes: Option<Vec<String>>,
 
-    #[serde(default)]
+    #[serde(default = "default_true")]
     pub allow_merge_commits: bool,
 
     #[serde(default)]
@@ -144,7 +144,7 @@ impl Default for Config {
             any_commit: false,
             types: default_types(),
             scopes: None,
-            allow_merge_commits: false,
+            allow_merge_commits: true,
             allow_revert_commits: false,
             target_url: default_target_url(),
             charset: default_charset(),
@@ -252,6 +252,7 @@ mod tests {
         assert_eq!(config.title_only, false);
         assert_eq!(config.types.len(), 11);
         assert!(config.types.contains(&"feat".to_string()));
+        assert!(config.allow_merge_commits);
         assert!(config.scopes.is_none());
     }
 
