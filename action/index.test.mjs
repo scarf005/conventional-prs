@@ -36,7 +36,21 @@ test("readPullRequest extracts title and number", () => {
     {
       number: 7,
       title: "feat: add validation",
+      mergeMethod: null,
     },
+  )
+})
+
+test("readPullRequest extracts the auto-merge method", () => {
+  assert.equal(
+    readPullRequest({
+      pull_request: {
+        number: 7,
+        title: "feat: add validation",
+        auto_merge: { merge_method: "rebase" },
+      },
+    }).mergeMethod,
+    "rebase",
   )
 })
 
@@ -110,6 +124,55 @@ test("evaluatePullRequestValidation honors titleAndCommits", async () => {
   assert.equal(result.valid, false)
   assert.match(result.report, /title:bad title/)
 })
+
+for (const mergeMethod of ["merge", "rebase"]) {
+  test(`evaluatePullRequestValidation checks every commit on ${mergeMethod} auto-merge`, async () => {
+    const result = await evaluatePullRequestValidation({
+      title: "feat: good title",
+      commits: ["feat: good commit", "sproot"],
+      config: {},
+      mergeMethod,
+      ...validation(
+        new Set(["feat: good title"]),
+        new Set(["feat: good commit"]),
+      ),
+    })
+
+    assert.equal(result.valid, false)
+    assert.match(result.report, /commit:sproot/)
+  })
+}
+
+test("evaluatePullRequestValidation checks every commit despite anyCommit on rebase auto-merge", async () => {
+  const result = await evaluatePullRequestValidation({
+    title: "feat: good title",
+    commits: ["feat: good commit", "sproot"],
+    config: { commitsOnly: true, anyCommit: true },
+    mergeMethod: "rebase",
+    ...validation(new Set(), new Set(["feat: good commit"])),
+  })
+
+  assert.equal(result.valid, false)
+  assert.match(result.report, /commit:sproot/)
+})
+
+for (
+  const [mergeMethod, config] of [["squash", {}], ["rebase", {
+    titleOnly: true,
+  }]]
+) {
+  test(`evaluatePullRequestValidation skips commits on ${mergeMethod} auto-merge with ${JSON.stringify(config)}`, async () => {
+    const result = await evaluatePullRequestValidation({
+      title: "feat: good title",
+      commits: ["sproot"],
+      config,
+      mergeMethod,
+      ...validation(new Set(["feat: good title"])),
+    })
+
+    assert.equal(result.valid, true)
+  })
+}
 
 test("readActionInput handles hyphenated GitHub input names", () => {
   assert.equal(

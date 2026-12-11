@@ -42,7 +42,7 @@ on:
   # Use pull_request_target so the action can post PR comments on fork PRs.
   # Security note: do not check out or execute untrusted PR code in the same job when using pull_request_target.
   pull_request_target:
-    types: [opened, edited, reopened]
+    types: [opened, edited, reopened, synchronize, auto_merge_enabled]
 
 jobs:
   validate:
@@ -56,6 +56,8 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
+
+If auto-merge uses the merge or rebase method, every commit title must also pass. Set `titleOnly: true` to check only the title.
 
 Uses a bundled JavaScript action backed by a bundled WASM validator.
 

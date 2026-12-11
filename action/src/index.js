@@ -89,8 +89,25 @@ export const readPullRequest = (eventPayload) => {
     throw new Error("Missing pull request title in event payload");
   }
 
-  return { number, title };
+  return {
+    number,
+    title,
+    mergeMethod: pullRequest.auto_merge?.merge_method ?? null,
+  };
 };
+
+// Merge and rebase merges keep every commit on the base branch.
+// Check every commit title for them, unless titleOnly is set.
+const KEEPS_COMMITS = ["merge", "rebase"];
+
+const effectiveConfig = (config, mergeMethod) =>
+  KEEPS_COMMITS.includes(mergeMethod) && config.titleOnly !== true
+    ? {
+      ...config,
+      anyCommit: false,
+      titleAndCommits: config.commitsOnly !== true,
+    }
+    : config;
 
 export const buildFailureComment = (
   { report, targetUrl = DEFAULT_TARGET_URL },
@@ -491,8 +508,16 @@ const validateCommits = async ({ commits, anyCommit, validateCommit }) => {
 };
 
 export const evaluatePullRequestValidation = async (
-  { title, commits, config, validateTitle, validateCommit },
+  {
+    title,
+    commits,
+    config: baseConfig,
+    mergeMethod,
+    validateTitle,
+    validateCommit,
+  },
 ) => {
+  const config = effectiveConfig(baseConfig, mergeMethod);
   if (config.enabled === false) {
     return { valid: true, report: "" };
   }
@@ -586,7 +611,10 @@ export const run = async () => {
     console.log("No repository config found, using defaults");
   }
 
-  const config = await parseLoadedConfig(configFile);
+  const config = effectiveConfig(
+    await parseLoadedConfig(configFile),
+    pullRequest.mergeMethod,
+  );
   const needsCommits = config.commitsOnly === true ||
     config.titleAndCommits === true || config.titleOnly !== true;
   const commits = needsCommits
