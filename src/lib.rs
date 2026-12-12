@@ -3,7 +3,7 @@ pub mod parser;
 pub mod report;
 pub mod validation;
 
-pub use config::{CharSetConfig, Config, ConfigFormat};
+pub use config::{CharSetConfig, Config, ConfigFormat, MergeMethod};
 pub use parser::{CommitHeader, ConventionalParser, ParseError, ParseErrorKind, ParseResult};
 pub use report::{ErrorReporter, OutputFormat};
 pub use validation::{

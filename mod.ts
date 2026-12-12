@@ -124,6 +124,7 @@ export interface ConventionalConfig {
   scopes?: readonly string[] | null
   allowMergeCommits?: boolean
   allowRevertCommits?: boolean
+  checkAutoMerge?: readonly ("merge" | "rebase")[]
   targetUrl?: string
 }
 
@@ -561,6 +562,9 @@ const configToYaml = (config: ConventionalConfig): string => {
   }
   if (config.allowRevertCommits !== undefined) {
     lines.push(`allowRevertCommits: ${yamlScalar(config.allowRevertCommits)}`)
+  }
+  if (config.checkAutoMerge !== undefined) {
+    lines.push(`checkAutoMerge: ${yamlArray(config.checkAutoMerge)}`)
   }
   if (config.targetUrl !== undefined) {
     lines.push(`targetUrl: ${yamlScalar(config.targetUrl)}`)

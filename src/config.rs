@@ -83,11 +83,23 @@ pub struct Config {
     #[serde(default)]
     pub allow_revert_commits: bool,
 
+    /// Auto-merge methods that validate every commit title, even with `titleOnly`.
+    #[serde(default = "default_check_auto_merge")]
+    pub check_auto_merge: Vec<MergeMethod>,
+
     #[serde(default = "default_target_url")]
     pub target_url: String,
 
     #[serde(default = "default_charset", skip_serializing)]
     pub charset: CharSetConfig,
+}
+
+/// A GitHub auto-merge method that keeps every commit on the base branch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MergeMethod {
+    Merge,
+    Rebase,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,6 +120,10 @@ impl From<CharSetConfig> for CharSet {
 
 fn default_true() -> bool {
     true
+}
+
+fn default_check_auto_merge() -> Vec<MergeMethod> {
+    vec![MergeMethod::Merge, MergeMethod::Rebase]
 }
 
 fn default_types() -> Vec<String> {
@@ -146,6 +162,7 @@ impl Default for Config {
             scopes: None,
             allow_merge_commits: true,
             allow_revert_commits: false,
+            check_auto_merge: default_check_auto_merge(),
             target_url: default_target_url(),
             charset: default_charset(),
         }
@@ -253,7 +270,25 @@ mod tests {
         assert_eq!(config.types.len(), 11);
         assert!(config.types.contains(&"feat".to_string()));
         assert!(config.allow_merge_commits);
+        assert_eq!(
+            config.check_auto_merge,
+            vec![MergeMethod::Merge, MergeMethod::Rebase]
+        );
         assert!(config.scopes.is_none());
+    }
+
+    #[test]
+    fn test_check_auto_merge_parsing() {
+        let config: Config = serde_yaml::from_str("checkAutoMerge: [rebase]").unwrap();
+        assert_eq!(config.check_auto_merge, vec![MergeMethod::Rebase]);
+
+        let config: Config = serde_yaml::from_str("checkAutoMerge: []").unwrap();
+        assert!(config.check_auto_merge.is_empty());
+    }
+
+    #[test]
+    fn test_check_auto_merge_rejects_squash() {
+        assert!(serde_yaml::from_str::<Config>("checkAutoMerge: [squash]").is_err());
     }
 
     #[test]

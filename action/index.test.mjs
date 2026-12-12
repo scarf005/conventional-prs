@@ -156,10 +156,28 @@ test("evaluatePullRequestValidation checks every commit despite anyCommit on reb
   assert.match(result.report, /commit:sproot/)
 })
 
+test("evaluatePullRequestValidation checks every commit with titleOnly on checkAutoMerge rebase", async () => {
+  const result = await evaluatePullRequestValidation({
+    title: "feat: good title",
+    commits: ["feat: good commit", "sproot"],
+    config: { titleOnly: true, checkAutoMerge: ["rebase"] },
+    mergeMethod: "rebase",
+    ...validation(
+      new Set(["feat: good title"]),
+      new Set(["feat: good commit"]),
+    ),
+  })
+
+  assert.equal(result.valid, false)
+  assert.match(result.report, /commit:sproot/)
+})
+
 for (
-  const [mergeMethod, config] of [["squash", {}], ["rebase", {
-    titleOnly: true,
-  }]]
+  const [mergeMethod, config] of [
+    ["squash", {}],
+    ["rebase", { checkAutoMerge: [] }],
+    ["merge", { titleOnly: true, checkAutoMerge: ["rebase"] }],
+  ]
 ) {
   test(`evaluatePullRequestValidation skips commits on ${mergeMethod} auto-merge with ${JSON.stringify(config)}`, async () => {
     const result = await evaluatePullRequestValidation({

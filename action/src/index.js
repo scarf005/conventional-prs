@@ -32,6 +32,7 @@ const DEFAULT_CONFIG = {
   anyCommit: false,
   allowMergeCommits: false,
   allowRevertCommits: false,
+  checkAutoMerge: ["merge", "rebase"],
   targetUrl: DEFAULT_TARGET_URL,
 };
 
@@ -97,13 +98,12 @@ export const readPullRequest = (eventPayload) => {
 };
 
 // Merge and rebase merges keep every commit on the base branch.
-// Check every commit title for them, unless titleOnly is set.
-const KEEPS_COMMITS = ["merge", "rebase"];
-
+// Check every commit title for the methods in checkAutoMerge.
 const effectiveConfig = (config, mergeMethod) =>
-  KEEPS_COMMITS.includes(mergeMethod) && config.titleOnly !== true
+  (config.checkAutoMerge ?? DEFAULT_CONFIG.checkAutoMerge).includes(mergeMethod)
     ? {
       ...config,
+      titleOnly: false,
       anyCommit: false,
       titleAndCommits: config.commitsOnly !== true,
     }

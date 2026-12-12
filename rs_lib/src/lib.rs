@@ -17,6 +17,7 @@ fn config_json(config: &Config) -> serde_json::Value {
         "scopes": config.scopes,
         "allowMergeCommits": config.allow_merge_commits,
         "allowRevertCommits": config.allow_revert_commits,
+        "checkAutoMerge": config.check_auto_merge,
         "targetUrl": config.target_url,
     })
 }

@@ -57,7 +57,11 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 ```
 
-If auto-merge uses the merge or rebase method, every commit title must also pass. Set `titleOnly: true` to check only the title.
+If auto-merge uses a method in `checkAutoMerge`, every commit title must also pass, even with `titleOnly: true`.
+
+```yaml
+checkAutoMerge: [rebase] # default: [merge, rebase]; [] turns it off
+```
 
 Uses a bundled JavaScript action backed by a bundled WASM validator.
 

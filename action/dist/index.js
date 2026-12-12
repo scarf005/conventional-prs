@@ -324,6 +324,7 @@ var DEFAULT_CONFIG = {
   anyCommit: false,
   allowMergeCommits: false,
   allowRevertCommits: false,
+  checkAutoMerge: ["merge", "rebase"],
   targetUrl: DEFAULT_TARGET_URL
 };
 var wasmReady;
@@ -377,9 +378,9 @@ var readPullRequest = (eventPayload) => {
     mergeMethod: pullRequest.auto_merge?.merge_method ?? null
   };
 };
-var KEEPS_COMMITS = ["merge", "rebase"];
-var effectiveConfig = (config, mergeMethod) => KEEPS_COMMITS.includes(mergeMethod) && config.titleOnly !== true ? {
+var effectiveConfig = (config, mergeMethod) => (config.checkAutoMerge ?? DEFAULT_CONFIG.checkAutoMerge).includes(mergeMethod) ? {
   ...config,
+  titleOnly: false,
   anyCommit: false,
   titleAndCommits: config.commitsOnly !== true
 } : config;
